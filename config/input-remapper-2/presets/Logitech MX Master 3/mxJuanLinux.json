@@ -1,0 +1,42 @@
+[
+    {
+        "input_combination": [
+            {
+                "type": 2,
+                "code": 6,
+                "origin_hash": "b75c34fdf04807e56300126108f74e8f",
+                "analog_threshold": 1
+            },
+            {
+                "type": 2,
+                "code": 12,
+                "origin_hash": "b75c34fdf04807e56300126108f74e8f",
+                "analog_threshold": 1
+            }
+        ],
+        "target_uinput": "keyboard",
+        "output_symbol": "Control_L+Super_L+Left\n\n",
+        "mapping_type": "key_macro",
+        "release_timeout": 0.3
+    },
+    {
+        "input_combination": [
+            {
+                "type": 2,
+                "code": 6,
+                "origin_hash": "b75c34fdf04807e56300126108f74e8f",
+                "analog_threshold": -1
+            },
+            {
+                "type": 2,
+                "code": 12,
+                "origin_hash": "b75c34fdf04807e56300126108f74e8f",
+                "analog_threshold": -1
+            }
+        ],
+        "target_uinput": "keyboard",
+        "output_symbol": "Control_L+Super_L+Right\n",
+        "mapping_type": "key_macro",
+        "release_timeout": 0.3
+    }
+]

@@ -1,0 +1,12 @@
+# Paquetes generados por package.sh
+*.tar.gz
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+
+# Editores
+*.swp
+*.swo
+*~
+.vscode/
