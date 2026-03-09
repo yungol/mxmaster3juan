@@ -1,17 +1,26 @@
 # mxmaster3juan
 
-Backup portable de la configuración del **Logitech MX Master 3** en **Linux con Pop!_OS / COSMIC**.
+Backup portable de la configuración del **Logitech MX Master 3** en Linux.
 
-Guarda las configs de [Solaar](https://pwr-solaar.github.io/Solaar/) e [input-remapper](https://github.com/sezanzeb/input-remapper) para poder restaurar todo en un equipo nuevo (o después de formatear) con un solo comando.
+Guarda las configs de [Solaar](https://pwr-solaar.github.io/Solaar/) e [input-remapper](https://github.com/sezanzeb/input-remapper) para poder restaurar todo en un equipo nuevo (o después de formatear) con un solo comando. El instalador detecta automáticamente el Desktop Environment y aplica el preset correcto.
+
+## Equipos soportados
+
+| Equipo | Distro / DE | Conexion | Nombre en Linux | Preset |
+|--------|-------------|----------|-----------------|--------|
+| PC 12400F | Pop!_OS / COSMIC | USB Unifying | `Logitech MX Master 3` | `mxJuanLinux` |
+| MacBook Pro 2019 (T2) | Linux Mint / Cinnamon | Bluetooth | `Logitech Wireless Mouse MX Master 3` | `mxJuanLinux-mint-bt` |
+
+> Via USB Unifying y via Bluetooth el mouse tiene nombres distintos en Linux. El instalador crea las entradas correctas para cada caso.
 
 ## Qué hace
 
-La **rueda lateral (thumb wheel)** del MX Master 3 cambia de espacio de trabajo:
+La **rueda lateral (thumb wheel)** del MX Master 3 cambia de espacio de trabajo. El atajo depende del DE, detectado automáticamente:
 
-| Acción | Atajo generado | Resultado en COSMIC |
-|--------|---------------|---------------------|
-| Rueda lateral → adelante | `Ctrl+Super+Left` | Workspace anterior |
-| Rueda lateral → atrás | `Ctrl+Super+Right` | Workspace siguiente |
+| DE | Conexion | Rueda → adelante | Rueda → atrás |
+|----|----------|-----------------|---------------|
+| COSMIC (Pop!_OS) | USB Unifying | `Ctrl+Super+Left` | `Ctrl+Super+Right` |
+| Cinnamon (Linux Mint) | Bluetooth | `Ctrl+Alt+Left` | `Ctrl+Alt+Right` |
 
 ## Instalación rápida
 
@@ -22,10 +31,11 @@ cd ~/projects/mxmaster3juan
 ```
 
 El instalador:
-1. Instala **Solaar** e **input-remapper** via apt
-2. Copia las configs a `~/.config/`
-3. Habilita el daemon de input-remapper
-4. Carga el preset automáticamente
+1. Detecta el Desktop Environment automáticamente
+2. Instala **Solaar** e **input-remapper** via apt
+3. Copia las configs a `~/.config/`
+4. Habilita el daemon de input-remapper
+5. Carga el preset correcto automáticamente
 
 > Después de instalar, cierra sesión y vuelve a entrar para que Solaar se auto-inicie.
 
@@ -37,9 +47,9 @@ El instalador:
 
 ## Requisitos
 
-- Pop!_OS / Ubuntu (o derivada de Debian con `apt`)
-- COSMIC desktop (los atajos son específicos de COSMIC)
-- Logitech MX Master 3 + receptor Unifying USB
+- Pop!_OS, Linux Mint o cualquier derivada de Debian con `apt`
+- COSMIC o Cinnamon desktop (detectado automáticamente)
+- Logitech MX Master 3 via USB Unifying o Bluetooth
 
 ## Documentación completa
 

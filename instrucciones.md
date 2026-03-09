@@ -2,15 +2,32 @@
 
 ## Que es esto?
 
-Backup portable de la configuracion del **Logitech MX Master 3** en **Linux con Pop!_OS / COSMIC**. Guarda las configs de Solaar e input-remapper para poder restaurar todo en un equipo nuevo (o despues de formatear) con un solo comando.
+Backup portable de la configuracion del **Logitech MX Master 3** en Linux. Guarda las configs de Solaar e input-remapper para poder restaurar todo en un equipo nuevo (o despues de formatear) con un solo comando.
 
-### Que hace la configuracion actual
+Soporta multiples equipos y Desktop Environments — el instalador detecta automaticamente el DE y aplica el preset correcto.
 
-La **rueda lateral (thumb wheel)** del MX Master 3 cambia de espacio de trabajo horizontal:
+### Equipos soportados
+
+| Equipo | Distro / DE | Conexion | Nombre del dispositivo en Linux | Preset |
+|--------|-------------|----------|---------------------------------|--------|
+| PC con 12400F | Pop!_OS / COSMIC | USB Unifying | `Logitech MX Master 3` | `mxJuanLinux` |
+| MacBook Pro 2019 (T2) | Linux Mint / Cinnamon | Bluetooth | `Logitech Wireless Mouse MX Master 3` | `mxJuanLinux-mint-bt` |
+
+> El nombre del dispositivo cambia segun el modo de conexion. input-remapper usa ese nombre exacto para el autoload.
+
+### Que hace la configuracion
+
+La **rueda lateral (thumb wheel)** del MX Master 3 cambia de espacio de trabajo horizontal. El atajo exacto depende del Desktop Environment:
+
+**COSMIC (Pop!_OS) — USB Unifying:**
 - Rueda lateral hacia adelante → **Ctrl+Super+Left** (workspace anterior)
 - Rueda lateral hacia atras → **Ctrl+Super+Right** (workspace siguiente)
 
-Esto funciona con **COSMIC desktop** en Pop!_OS.
+**Cinnamon (Linux Mint) — Bluetooth:**
+- Rueda lateral hacia adelante → **Ctrl+Alt+Left** (workspace anterior)
+- Rueda lateral hacia atras → **Ctrl+Alt+Right** (workspace siguiente)
+
+El instalador detecta el DE automaticamente via `$XDG_CURRENT_DESKTOP` y configura los presets correctos para todos los modos de conexion disponibles (USB y/o Bluetooth segun el equipo).
 
 
 ## Estructura del proyecto
@@ -19,24 +36,30 @@ Esto funciona con **COSMIC desktop** en Pop!_OS.
 mxmaster3juan/
   config/
     solaar/
-      config.yaml                    - Config de Solaar (DPI, smart shift, etc.)
+      config.yaml                              - Config de Solaar (DPI, smart shift, etc.)
     input-remapper-2/
-      config.json                    - Config global (autoload del preset)
-      xmodmap.json                   - Mapa de teclas del sistema
+      config.json                              - Config global (autoload de presets)
+      xmodmap.json                             - Mapa de teclas del sistema
       presets/
-        Logitech MX Master 3/
-          mxJuanLinux.json           - Preset: rueda lateral -> cambiar workspace
-  install.sh                         - Instalador automatico
-  package.sh                         - Empaquetador (.tar.gz)
-  instrucciones.md                   - Este archivo
+        Logitech MX Master 3/                  - Nombre via USB Unifying
+          mxJuanLinux.json                     - Preset COSMIC/Pop!_OS: Ctrl+Super+Left/Right
+          mxJuanLinux-mint.json                - Preset Cinnamon/Mint USB: Ctrl+Alt+Left/Right
+        Logitech Wireless Mouse MX Master 3/   - Nombre via Bluetooth
+          mxJuanLinux-mint-bt.json             - Preset Cinnamon/Mint BT: Ctrl+Alt+Left/Right
+  install.sh                                   - Instalador automatico (detecta DE)
+  package.sh                                   - Empaquetador (.tar.gz)
+  instrucciones.md                             - Este archivo
 ```
+
+> El directorio del preset debe coincidir exactamente con el nombre que Linux le asigna
+> al dispositivo. Via USB Unifying y via Bluetooth el nombre es diferente.
 
 
 ## Requisitos previos
 
-- **Distro**: Pop!_OS / Ubuntu / cualquier derivada de Debian con `apt`
-- **Desktop**: COSMIC (Pop!_OS) — los atajos `Ctrl+Super+Left/Right` son especificos de COSMIC
-- **Paquetes del sistema**: `rsync`, `bash`, `systemctl` (vienen preinstalados en Pop!_OS)
+- **Distro**: Pop!_OS, Linux Mint, Ubuntu o cualquier derivada de Debian con `apt`
+- **Desktop**: COSMIC (Pop!_OS) o Cinnamon (Linux Mint) — detectado automaticamente
+- **Paquetes del sistema**: `rsync`, `bash`, `systemctl` (vienen preinstalados)
 - **Hardware**: Logitech MX Master 3 + receptor Unifying USB (o Bluetooth, no testeado)
 - **Permisos**: el instalador necesita `sudo` para instalar paquetes y habilitar servicios
 
@@ -176,47 +199,80 @@ cp ~/.config/solaar/config.yaml ~/projects/mxmaster3juan/config/solaar/
 ```
 
 
-## Configuracion de input-remapper (mxJuanLinux.json)
+## Configuracion de input-remapper (presets)
 
-### Que hace el preset
+### Que hace cada preset
 
-El preset `mxJuanLinux` tiene 2 mapeos:
+| Preset | Dispositivo | Input | Output | Descripcion |
+|--------|-------------|-------|--------|-------------|
+| `mxJuanLinux` | USB Unifying (COSMIC) | Rueda derecha | `Ctrl+Super+Left` | Workspace anterior |
+| `mxJuanLinux` | USB Unifying (COSMIC) | Rueda izquierda | `Ctrl+Super+Right` | Workspace siguiente |
+| `mxJuanLinux-mint` | USB Unifying (Cinnamon) | Rueda derecha | `Ctrl+Alt+Left` | Workspace anterior |
+| `mxJuanLinux-mint` | USB Unifying (Cinnamon) | Rueda izquierda | `Ctrl+Alt+Right` | Workspace siguiente |
+| `mxJuanLinux-mint-bt` | Bluetooth (Cinnamon) | Rueda derecha | `Ctrl+Alt+Left` | Workspace anterior |
+| `mxJuanLinux-mint-bt` | Bluetooth (Cinnamon) | Rueda izquierda | `Ctrl+Alt+Right` | Workspace siguiente |
 
-| Input | Output | Descripcion |
-|-------|--------|-------------|
-| Thumb wheel scroll derecha (type:2, code:6 threshold:1 + code:12 threshold:1) | `Control_L+Super_L+Left` | Workspace anterior |
-| Thumb wheel scroll izquierda (type:2, code:6 threshold:-1 + code:12 threshold:-1) | `Control_L+Super_L+Right` | Workspace siguiente |
+Todos los presets usan `target_uinput: keyboard`, `mapping_type: key_macro`, `release_timeout: 0.3s`.
 
-Ambos mapeos usan:
-- `target_uinput`: keyboard
-- `mapping_type`: key_macro
-- `release_timeout`: 0.3 segundos
+### Por que hay presets separados para USB y Bluetooth
 
-### El origin_hash
+Via **USB Unifying** el mouse se llama `Logitech MX Master 3`.
+Via **Bluetooth** se llama `Logitech Wireless Mouse MX Master 3`.
 
-El campo `origin_hash` (`b75c34fdf04807e56300126108f74e8f`) identifica el dispositivo de entrada especifico. Si input-remapper no reconoce el hash en un equipo nuevo:
+input-remapper usa el nombre del dispositivo para el autoload, y el preset debe estar
+en un directorio con ese nombre exacto. Por eso son directorios y presets separados.
+
+### El origin_hash y Bluetooth
+
+El campo `origin_hash` en cada mapeo identifica el nodo de entrada especifico del dispositivo en ese equipo. **Es distinto en cada maquina** y en cada modo de conexion.
+
+Al instalar en el Mac via Bluetooth, el hash del preset `mxJuanLinux-mint-bt` no va a coincidir. Para actualizarlo:
+
+1. Conectar el mouse via Bluetooth (ya emparejado)
+2. Abrir `input-remapper-gtk`
+3. Seleccionar el dispositivo **"Logitech Wireless Mouse MX Master 3"**
+4. Abrir el preset `mxJuanLinux-mint-bt` (o crear uno nuevo con ese nombre)
+5. Para cada mapeo: click en "Record input" y mover la rueda lateral en la direccion correcta
+6. Verificar que el output sea `Control_L+Alt_L+Left` o `Control_L+Alt_L+Right`
+7. Click "Apply"
+8. Sincronizar el preset actualizado al repo:
+   ```bash
+   cp -r ~/.config/input-remapper-2/presets/Logitech\ Wireless\ Mouse\ MX\ Master\ 3/ \
+       ~/projects/mxmaster3juan/config/input-remapper-2/presets/
+   ```
+
+### Como recrear los mapeos manualmente
+
+#### Para USB Unifying (COSMIC o Cinnamon)
 
 1. Abrir `input-remapper-gtk`
-2. Seleccionar "Logitech MX Master 3"
-3. Recrear los mapeos manualmente (ver seccion siguiente)
-4. Guardar con el nombre `mxJuanLinux`
-
-### Como recrear los mapeos manualmente (si el hash cambia)
-
-1. Abrir `input-remapper-gtk`
-2. Seleccionar el dispositivo "Logitech MX Master 3"
-3. Crear nuevo preset o editar `mxJuanLinux`
+2. Seleccionar el dispositivo **"Logitech MX Master 3"**
+3. Crear o editar el preset (`mxJuanLinux` o `mxJuanLinux-mint` segun el DE)
 4. **Mapeo 1** (workspace anterior):
-   - Click en "Record input", mueve la rueda lateral hacia adelante
-   - Target: keyboard
-   - Output: `Control_L+Super_L+Left`
+   - Click en "Record input", mover la rueda lateral hacia adelante
+   - Output: `Control_L+Super_L+Left` (COSMIC) o `Control_L+Alt_L+Left` (Cinnamon)
    - Release timeout: 0.3
 5. **Mapeo 2** (workspace siguiente):
-   - Click en "Record input", mueve la rueda lateral hacia atras
-   - Target: keyboard
-   - Output: `Control_L+Super_L+Right`
+   - Click en "Record input", mover la rueda lateral hacia atras
+   - Output: `Control_L+Super_L+Right` (COSMIC) o `Control_L+Alt_L+Right` (Cinnamon)
    - Release timeout: 0.3
 6. Click "Apply"
+7. En config (icono engranaje), activar "Autoload" para este dispositivo
+
+#### Para Bluetooth (Cinnamon — MacBook T2)
+
+1. Asegurarse que el mouse esta conectado via Bluetooth
+2. Abrir `input-remapper-gtk`
+3. Seleccionar el dispositivo **"Logitech Wireless Mouse MX Master 3"**
+4. **Mapeo 1** (workspace anterior):
+   - Click en "Record input", mover la rueda lateral hacia adelante
+   - Output: `Control_L+Alt_L+Left`
+   - Release timeout: 0.3
+5. **Mapeo 2** (workspace siguiente):
+   - Click en "Record input", mover la rueda lateral hacia atras
+   - Output: `Control_L+Alt_L+Right`
+   - Release timeout: 0.3
+6. Click "Apply", guardar como `mxJuanLinux-mint-bt`
 7. En config (icono engranaje), activar "Autoload" para este dispositivo
 
 ### Como editar el preset sin GUI
@@ -256,28 +312,45 @@ El servicio `input-remapper-daemon` corre a nivel de sistema y se encarga de:
 3. Inyectar los keycodes remapeados
 
 
-## Atajos de teclado de COSMIC para workspaces
+## Atajos de teclado para workspaces por DE
 
-Los mapeos del mouse envian estas combinaciones, que COSMIC interpreta como:
+### COSMIC (Pop!_OS) — preset `mxJuanLinux`
 
-| Atajo | Accion en COSMIC |
-|-------|------------------|
+| Atajo | Accion |
+|-------|--------|
 | `Ctrl+Super+Left` | Ir al workspace de la izquierda |
 | `Ctrl+Super+Right` | Ir al workspace de la derecha |
 
-Si cambias de desktop environment, estos atajos pueden ser diferentes. Revisa la configuracion de tu DE y ajusta los `output_symbol` en el preset.
+### Cinnamon (Linux Mint) — preset `mxJuanLinux-mint`
+
+| Atajo | Accion |
+|-------|--------|
+| `Ctrl+Alt+Left` | Ir al workspace de la izquierda |
+| `Ctrl+Alt+Right` | Ir al workspace de la derecha |
+
+> Para verificar o cambiar estos atajos en Cinnamon: Menu > Preferencias del sistema > Teclado > Atajos > Espacios de trabajo
+
+Si cambias de desktop environment, estos atajos pueden ser diferentes. Revisa la configuracion de tu DE y ajusta los `output_symbol` en el preset correspondiente.
 
 
-## Info del sistema original
+## Info de los sistemas
 
+### PC principal (12400F)
 - **Distro**: Pop!_OS con COSMIC desktop
-- **Audio**: PipeWire
+- **Conexion mouse**: USB Unifying (046d:C52B)
+- **Nombre dispositivo**: `Logitech MX Master 3`
+- **Preset**: `mxJuanLinux` (Ctrl+Super+Left/Right)
 - **Python**: 3.12
-- **Usuario**: juan
 - **Solaar**: 1.1.11+dfsg-2 (apt)
 - **input-remapper**: 2.0.1-1 (apt)
-- **Receptor USB**: Logitech Unifying (046d:C52B)
 - **Mouse**: MX Master 3 (HID++ 4.5, WPID 4082)
+
+### MacBook Pro 2019 (chip T2)
+- **Distro**: Linux Mint con Cinnamon (kernel T2 para Apple T2)
+- **Conexion mouse**: Bluetooth (E3:B2:9A:BC:53:B0)
+- **Nombre dispositivo**: `Logitech Wireless Mouse MX Master 3`
+- **Preset**: `mxJuanLinux-mint-bt` (Ctrl+Alt+Left/Right)
+- **Nota Solaar**: via Bluetooth, Solaar no gestiona el mouse. Solo input-remapper es necesario.
 
 
 ## Problemas comunes
@@ -285,24 +358,38 @@ Si cambias de desktop environment, estos atajos pueden ser diferentes. Revisa la
 **El mouse no se detecta en Solaar:**
 - Verificar que el receptor Unifying esta conectado: `lsusb | grep Logitech`
 - Reiniciar Solaar: cerrar y volver a abrir, o `killall solaar && solaar --window=hide &`
+- Via Bluetooth, Solaar no gestiona el mouse (es solo para Unifying). Esto es normal.
 
 **La rueda lateral no cambia workspace:**
 - Verificar que input-remapper esta corriendo: `systemctl status input-remapper-daemon`
 - Verificar que el preset esta cargado: `input-remapper-control --command autoload`
-- Abrir `input-remapper-gtk` y verificar que el preset `mxJuanLinux` esta activo
-- Si el `origin_hash` cambio, recrear los mapeos (ver seccion arriba)
+- Abrir `input-remapper-gtk` y verificar que el preset correcto esta activo
+- Si el `origin_hash` cambio, re-grabar los mapeos (ver seccion arriba)
+
+**Via Bluetooth el preset no carga (MacBook T2):**
+- Verificar el nombre exacto del dispositivo: `cat /proc/bus/input/devices | grep -A2 "MX Master"`
+- El nombre via BT es `Logitech Wireless Mouse MX Master 3` — debe coincidir con el directorio del preset
+- Verificar que el `config.json` tiene la entrada BT:
+  ```bash
+  cat ~/.config/input-remapper-2/config.json
+  ```
+  Debe tener: `"Logitech Wireless Mouse MX Master 3": "mxJuanLinux-mint-bt"`
+- Si la rueda lateral no funciona, re-grabar el origin_hash via `input-remapper-gtk` (ver seccion "origin_hash y Bluetooth")
 
 **input-remapper no detecta el mouse:**
 - Puede que el nombre del dispositivo sea ligeramente diferente
 - Abrir `input-remapper-gtk` para ver el nombre exacto
-- Si es diferente, editar `config.json` con el nombre correcto
+- Si es diferente, ajustar el `config.json` y el nombre del directorio del preset
 
-**Los atajos no funcionan en tu DE:**
-- En COSMIC: `Ctrl+Super+Left/Right` cambia workspace. Si usas otro DE, busca los atajos correctos y edita el preset.
+**Los atajos no funcionan en Cinnamon:**
+- Verificar que `Ctrl+Alt+Left/Right` esta asignado a cambiar workspace
+- Menu > Preferencias del sistema > Teclado > Atajos > Espacios de trabajo
+- Si usa otros atajos, editar `output_symbol` en el preset correspondiente
 
 **Despues de formatear, Solaar no arranca:**
 - Cierra sesion y vuelve a entrar (Solaar se auto-inicia via XDG autostart)
 - O arrancalo manualmente: `solaar --window=hide &`
+- En el Mac via Bluetooth, Solaar no es necesario para que funcione el mouse
 
 
 ## Desarrollo en otro equipo

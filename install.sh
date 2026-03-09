@@ -2,6 +2,8 @@
 # ============================================================
 # Instalador para MX Master 3 - Configuracion de Juan
 # Instala Solaar + input-remapper y restaura las configs
+# Soporta: Pop!_OS / COSMIC (USB Unifying)
+#          Linux Mint / Cinnamon (Bluetooth, ej: MacBook T2)
 # ============================================================
 set -e
 
@@ -55,6 +57,60 @@ if [ "$(uname)" != "Linux" ]; then
     exit 1
 fi
 
+# --- 1b. Detectar Desktop Environment ---
+detect_de() {
+    local de="${XDG_CURRENT_DESKTOP:-}"
+    # Tambien revisar DESKTOP_SESSION como fallback
+    if [ -z "$de" ]; then
+        de="${DESKTOP_SESSION:-}"
+    fi
+    # Normalizar a minusculas
+    de="$(echo "$de" | tr '[:upper:]' '[:lower:]')"
+
+    if echo "$de" | grep -q "cinnamon"; then
+        echo "cinnamon"
+    elif echo "$de" | grep -q "cosmic"; then
+        echo "cosmic"
+    elif echo "$de" | grep -q "pop"; then
+        echo "cosmic"
+    else
+        echo "unknown"
+    fi
+}
+
+DETECTED_DE="$(detect_de)"
+
+case "$DETECTED_DE" in
+    cinnamon)
+        # Cinnamon usa Ctrl+Alt+Left/Right para workspaces
+        # Soporta tanto USB Unifying como Bluetooth (nombre distinto en cada caso)
+        PRESET_FILE="mxJuanLinux-mint"
+        PRESET_FILE_BT="mxJuanLinux-mint-bt"
+        WORKSPACE_SHORTCUT="Ctrl+Alt+Left/Right"
+        DE_LABEL="Linux Mint / Cinnamon"
+        ;;
+    cosmic)
+        # COSMIC usa Ctrl+Super+Left/Right, solo USB Unifying
+        PRESET_FILE="mxJuanLinux"
+        PRESET_FILE_BT=""
+        WORKSPACE_SHORTCUT="Ctrl+Super+Left/Right"
+        DE_LABEL="Pop!_OS / COSMIC"
+        ;;
+    *)
+        warn "No se pudo detectar el Desktop Environment (XDG_CURRENT_DESKTOP='${XDG_CURRENT_DESKTOP:-}')."
+        warn "Usando preset por defecto: mxJuanLinux (COSMIC / Pop!_OS)"
+        warn "Si tu DE es Cinnamon (Linux Mint), edita el preset manualmente."
+        PRESET_FILE="mxJuanLinux"
+        PRESET_FILE_BT=""
+        WORKSPACE_SHORTCUT="Ctrl+Super+Left/Right"
+        DE_LABEL="Desconocido (usando COSMIC como default)"
+        ;;
+esac
+
+info "Desktop Environment detectado: $DE_LABEL"
+info "Preset USB a instalar:        $PRESET_FILE"
+[ -n "$PRESET_FILE_BT" ] && info "Preset Bluetooth a instalar:  $PRESET_FILE_BT"
+
 # --- 2. Copiar archivos al destino si es necesario ---
 if [ "$SCRIPT_DIR" != "$INSTALL_DIR" ]; then
     info "Copiando proyecto a $INSTALL_DIR..."
@@ -93,10 +149,45 @@ info "Config de Solaar restaurada."
 # --- 6. Restaurar configuracion de input-remapper ---
 info "Restaurando configuracion de input-remapper..."
 mkdir -p "$HOME/.config/input-remapper-2/presets/Logitech MX Master 3"
-cp "$INSTALL_DIR/config/input-remapper-2/config.json" "$HOME/.config/input-remapper-2/config.json"
 cp "$INSTALL_DIR/config/input-remapper-2/xmodmap.json" "$HOME/.config/input-remapper-2/xmodmap.json"
-cp "$INSTALL_DIR/config/input-remapper-2/presets/Logitech MX Master 3/mxJuanLinux.json" \
-   "$HOME/.config/input-remapper-2/presets/Logitech MX Master 3/mxJuanLinux.json"
+
+# Copiar preset para receptor USB Unifying
+cp "$INSTALL_DIR/config/input-remapper-2/presets/Logitech MX Master 3/${PRESET_FILE}.json" \
+   "$HOME/.config/input-remapper-2/presets/Logitech MX Master 3/${PRESET_FILE}.json"
+info "Preset USB copiado: $PRESET_FILE"
+
+# Si hay preset para Bluetooth, copiarlo tambien
+# Via BT el mouse aparece como "Logitech Wireless Mouse MX Master 3" (nombre diferente)
+if [ -n "$PRESET_FILE_BT" ]; then
+    mkdir -p "$HOME/.config/input-remapper-2/presets/Logitech Wireless Mouse MX Master 3"
+    cp "$INSTALL_DIR/config/input-remapper-2/presets/Logitech Wireless Mouse MX Master 3/${PRESET_FILE_BT}.json" \
+       "$HOME/.config/input-remapper-2/presets/Logitech Wireless Mouse MX Master 3/${PRESET_FILE_BT}.json"
+    info "Preset Bluetooth copiado: $PRESET_FILE_BT"
+fi
+
+# Generar config.json con autoload para todos los modos de conexion disponibles
+if [ -n "$PRESET_FILE_BT" ]; then
+    # Cinnamon: registrar tanto USB como Bluetooth
+    cat > "$HOME/.config/input-remapper-2/config.json" <<EOF
+{
+    "version": "2.0.1",
+    "autoload": {
+        "Logitech MX Master 3": "$PRESET_FILE",
+        "Logitech Wireless Mouse MX Master 3": "$PRESET_FILE_BT"
+    }
+}
+EOF
+else
+    # COSMIC: solo USB Unifying
+    cat > "$HOME/.config/input-remapper-2/config.json" <<EOF
+{
+    "version": "2.0.1",
+    "autoload": {
+        "Logitech MX Master 3": "$PRESET_FILE"
+    }
+}
+EOF
+fi
 info "Config de input-remapper restaurada."
 
 # --- 7. Habilitar y reiniciar servicios ---
@@ -115,7 +206,7 @@ else
 fi
 
 # --- 8. Cargar el preset en input-remapper ---
-info "Cargando preset mxJuanLinux en input-remapper..."
+info "Cargando preset $PRESET_FILE en input-remapper..."
 sleep 2
 input-remapper-control --command autoload 2>/dev/null || true
 info "Preset cargado."
@@ -129,14 +220,24 @@ echo ""
 info "Resumen:"
 info "  Solaar:          $(solaar --version 2>&1 | head -1)"
 info "  input-remapper:  $(input-remapper-control --version 2>&1 | head -1)"
-info "  Preset:          mxJuanLinux (autoload para Logitech MX Master 3)"
-info "  Accion:          Rueda lateral -> Ctrl+Super+Left/Right (cambiar workspace)"
+info "  Desktop:         $DE_LABEL"
+info "  Preset USB:      $PRESET_FILE  ->  Logitech MX Master 3"
+if [ -n "$PRESET_FILE_BT" ]; then
+    info "  Preset BT:       $PRESET_FILE_BT  ->  Logitech Wireless Mouse MX Master 3"
+fi
+info "  Accion:          Rueda lateral -> $WORKSPACE_SHORTCUT (cambiar workspace)"
 echo ""
 info "Si acabas de instalar, cierra sesion y vuelve a entrar para que"
 info "Solaar se inicie automaticamente."
 echo ""
+if [ -n "$PRESET_FILE_BT" ]; then
+    warn "IMPORTANTE (Bluetooth): el origin_hash en el preset BT puede no coincidir"
+    warn "con este equipo. Si la rueda lateral no responde, abri input-remapper-gtk,"
+    warn "selecciona 'Logitech Wireless Mouse MX Master 3', re-graba los inputs"
+    warn "y guarda el preset como: $PRESET_FILE_BT"
+    echo ""
+fi
 info "Para verificar que funciona:"
-info "  solaar show"
 info "  input-remapper-control --command autoload"
 info "  journalctl -u input-remapper-daemon -n 20"
 echo ""
