@@ -231,14 +231,20 @@ info "Servicio de reanudacion instalado: los mapeos se restauraran al salir de s
 
 # Si es Bluetooth (Cinnamon), instalar tambien el servicio de auto-conexion BT
 if [ -n "$PRESET_FILE_BT" ]; then
-    info "Instalando servicio de auto-conexion Bluetooth (MAC: $MX_BT_MAC)..."
-    # Sustituir la MAC en el archivo del servicio
-    sed "s/E3:B2:9A:BC:53:B0/$MX_BT_MAC/g" \
+    info "Instalando script de auto-conexion Bluetooth (MAC: $MX_BT_MAC)..."
+    # Copiar el script de conexion y sustituir la MAC
+    sed "s/E3:B2:9A:BC:53:B1/$MX_BT_MAC/g" \
+        "$INSTALL_DIR/config/systemd/mxmaster3-bt-connect.sh" \
+        | sudo tee /usr/local/bin/mxmaster3-bt-connect.sh > /dev/null
+    sudo chmod +x /usr/local/bin/mxmaster3-bt-connect.sh
+    # Copiar el servicio y sustituir la MAC
+    sed "s/E3:B2:9A:BC:53:B1/$MX_BT_MAC/g" \
         "$INSTALL_DIR/config/systemd/mxmaster3-bt-connect.service" \
         | sudo tee /etc/systemd/system/mxmaster3-bt-connect.service > /dev/null
     sudo systemctl daemon-reload
     sudo systemctl enable mxmaster3-bt-connect.service
-    info "Servicio BT instalado: el mouse se conectara automaticamente al arrancar y reanudar."
+    sudo systemctl start mxmaster3-bt-connect.service
+    info "Servicio BT instalado y arrancado: el mouse se conectara automaticamente."
 fi
 
 # --- 8. Habilitar y reiniciar servicios ---
