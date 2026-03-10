@@ -347,7 +347,7 @@ Si cambias de desktop environment, estos atajos pueden ser diferentes. Revisa la
 
 ### MacBook Pro 2019 (chip T2)
 - **Distro**: Linux Mint con Cinnamon (kernel T2 para Apple T2)
-- **Conexion mouse**: Bluetooth (E3:B2:9A:BC:53:B0)
+- **Conexion mouse**: Bluetooth (E3:B2:9A:BC:53:B1)
 - **Nombre dispositivo**: `Logitech Wireless Mouse MX Master 3`
 - **Preset**: `mxJuanLinux-mint-bt` (Ctrl+Alt+Left/Right)
 - **Nota Solaar**: via Bluetooth, Solaar no gestiona el mouse. Solo input-remapper es necesario.

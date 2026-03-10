@@ -4,6 +4,10 @@
 # Instala Solaar + input-remapper y restaura las configs
 # Soporta: Pop!_OS / COSMIC (USB Unifying)
 #          Linux Mint / Cinnamon (Bluetooth, ej: MacBook T2)
+#
+# Incluye reconexion automatica:
+#   - Al encender el equipo (udev hook)
+#   - Al reanudar desde suspension (systemd sleep hook)
 # ============================================================
 set -e
 
@@ -37,6 +41,18 @@ if [ "$1" = "--uninstall" ]; then
     info "Limpiando configs..."
     rm -rf "$HOME/.config/input-remapper-2"
     rm -rf "$HOME/.config/solaar"
+
+    info "Eliminando hooks de reconexion automatica..."
+    sudo systemctl disable mxmaster3-resume.service 2>/dev/null || true
+    sudo systemctl stop mxmaster3-resume.service 2>/dev/null || true
+    sudo rm -f /etc/systemd/system/mxmaster3-resume.service
+    sudo systemctl disable mxmaster3-bt-connect.service 2>/dev/null || true
+    sudo systemctl stop mxmaster3-bt-connect.service 2>/dev/null || true
+    sudo rm -f /etc/systemd/system/mxmaster3-bt-connect.service
+    sudo udevadm control --reload-rules 2>/dev/null || true
+    sudo rm -f /etc/udev/rules.d/99-mxmaster3-autoload.rules
+    sudo rm -f /usr/local/bin/mxmaster3-autoload.sh
+    sudo systemctl daemon-reload 2>/dev/null || true
 
     info "Desinstalacion completa."
     info "El directorio del proyecto ($INSTALL_DIR) NO se elimino."
@@ -106,6 +122,11 @@ case "$DETECTED_DE" in
         DE_LABEL="Desconocido (usando COSMIC como default)"
         ;;
 esac
+
+# MAC del MX Master 3 para auto-conexion Bluetooth
+# Si no se provee como argumento, usar la MAC conocida del MacBook de Juan
+# Para encontrar la MAC: bluetoothctl devices
+MX_BT_MAC="${MX_BT_MAC:-E3:B2:9A:BC:53:B1}"
 
 info "Desktop Environment detectado: $DE_LABEL"
 info "Preset USB a instalar:        $PRESET_FILE"
@@ -190,7 +211,37 @@ EOF
 fi
 info "Config de input-remapper restaurada."
 
-# --- 7. Habilitar y reiniciar servicios ---
+# --- 7. Instalar hooks de reconexion automatica ---
+# Problema: al encender o reanudar desde suspension, el daemon arranca antes
+# de que el mouse Bluetooth se conecte, y los mapeos no se activan solos.
+# Solucion: udev hook (conectar mouse) + systemd sleep hook (reanudar).
+
+info "Instalando hook udev para reconexion automatica al conectar el mouse..."
+sudo cp "$INSTALL_DIR/config/udev/mxmaster3-autoload.sh" /usr/local/bin/mxmaster3-autoload.sh
+sudo chmod +x /usr/local/bin/mxmaster3-autoload.sh
+sudo cp "$INSTALL_DIR/config/udev/99-mxmaster3-autoload.rules" /etc/udev/rules.d/99-mxmaster3-autoload.rules
+sudo udevadm control --reload-rules
+info "Regla udev instalada: el mouse se activara automaticamente al conectarse."
+
+info "Instalando hook systemd para reconexion al reanudar desde suspension..."
+sudo cp "$INSTALL_DIR/config/systemd/mxmaster3-resume.service" /etc/systemd/system/mxmaster3-resume.service
+sudo systemctl daemon-reload
+sudo systemctl enable mxmaster3-resume.service
+info "Servicio de reanudacion instalado: los mapeos se restauraran al salir de suspension."
+
+# Si es Bluetooth (Cinnamon), instalar tambien el servicio de auto-conexion BT
+if [ -n "$PRESET_FILE_BT" ]; then
+    info "Instalando servicio de auto-conexion Bluetooth (MAC: $MX_BT_MAC)..."
+    # Sustituir la MAC en el archivo del servicio
+    sed "s/E3:B2:9A:BC:53:B0/$MX_BT_MAC/g" \
+        "$INSTALL_DIR/config/systemd/mxmaster3-bt-connect.service" \
+        | sudo tee /etc/systemd/system/mxmaster3-bt-connect.service > /dev/null
+    sudo systemctl daemon-reload
+    sudo systemctl enable mxmaster3-bt-connect.service
+    info "Servicio BT instalado: el mouse se conectara automaticamente al arrancar y reanudar."
+fi
+
+# --- 8. Habilitar y reiniciar servicios ---
 info "Habilitando input-remapper-daemon..."
 sudo systemctl enable input-remapper-daemon
 sudo systemctl restart input-remapper-daemon
@@ -205,13 +256,13 @@ else
     warn "Puede que necesites iniciar Solaar manualmente: solaar --window=hide &"
 fi
 
-# --- 8. Cargar el preset en input-remapper ---
+# --- 9. Cargar el preset en input-remapper ---
 info "Cargando preset $PRESET_FILE en input-remapper..."
 sleep 2
 input-remapper-control --command autoload 2>/dev/null || true
 info "Preset cargado."
 
-# --- 9. Verificar ---
+# --- 10. Verificar ---
 echo ""
 echo "========================================="
 echo " Instalacion completa!"
@@ -226,6 +277,14 @@ if [ -n "$PRESET_FILE_BT" ]; then
     info "  Preset BT:       $PRESET_FILE_BT  ->  Logitech Wireless Mouse MX Master 3"
 fi
 info "  Accion:          Rueda lateral -> $WORKSPACE_SHORTCUT (cambiar workspace)"
+info "  Auto-reconexion: udev hook + systemd sleep hook instalados"
+if [ -n "$PRESET_FILE_BT" ]; then
+    info "  Auto-BT:         conexion Bluetooth automatica (MAC: $MX_BT_MAC)"
+fi
+echo ""
+info "El mouse ahora se reconectara automaticamente:"
+info "  - Al encender el equipo: se conecta via Bluetooth y activa los mapeos"
+info "  - Al reanudar desde suspension: reconecta BT y recarga los mapeos"
 echo ""
 info "Si acabas de instalar, cierra sesion y vuelve a entrar para que"
 info "Solaar se inicie automaticamente."

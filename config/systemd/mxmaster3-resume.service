@@ -1,0 +1,13 @@
+[Unit]
+Description=Recargar input-remapper al reanudar desde suspension
+Documentation=https://github.com/anomalyco/opencode
+After=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+
+[Service]
+Type=oneshot
+# Esperar a que el Bluetooth y el mouse vuelvan a estar disponibles
+ExecStart=/bin/bash -c 'sleep 5 && /usr/local/bin/mxmaster3-autoload.sh'
+RemainAfterExit=no
+
+[Install]
+WantedBy=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target

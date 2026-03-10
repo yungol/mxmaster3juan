@@ -1,0 +1,33 @@
+[Unit]
+Description=Conectar automaticamente el MX Master 3 via Bluetooth al arrancar y reanudar
+Documentation=man:bluetoothctl(1)
+# Arrancar despues de que el stack Bluetooth este listo
+After=bluetooth.target
+Wants=bluetooth.target
+# Tambien correr al reanudar desde suspension
+After=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+
+[Service]
+Type=oneshot
+# La MAC del MX Master 3 del MacBook T2 de Juan
+# Si usas otro equipo, cambia esta MAC por la del tuyo
+# Para encontrarla: bluetoothctl devices
+Environment=MX_MAC=E3:B2:9A:BC:53:B1
+
+# Esperar a que el adaptador Bluetooth este operativo
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 10); do bluetoothctl show | grep -q "Powered: yes" && exit 0; sleep 2; done; exit 1'
+
+# Intentar conectar hasta 5 veces con pausa entre intentos
+ExecStart=/bin/bash -c '\
+    for i in $(seq 1 5); do \
+        echo "Intento $i: conectando MX Master 3 ($MX_MAC)..."; \
+        bluetoothctl connect $MX_MAC && exit 0; \
+        sleep 3; \
+    done; \
+    echo "No se pudo conectar el MX Master 3 despues de 5 intentos."; \
+    exit 0'
+
+RemainAfterExit=no
+
+[Install]
+WantedBy=bluetooth.target multi-user.target

@@ -1,0 +1,13 @@
+# Regla udev: cuando el MX Master 3 se conecta (USB Unifying o Bluetooth),
+# disparar input-remapper autoload para que los mapeos se activen solos.
+#
+# Funciona tanto al encender el equipo (cuando el mouse ya está apareado y
+# el kernel lo registra) como cuando reconectas el Bluetooth manualmente.
+#
+# Logitech MX Master 3 via receptor USB Unifying (USB HID)
+ACTION=="add", SUBSYSTEM=="input", ATTRS{name}=="Logitech MX Master 3", \
+    RUN+="/usr/local/bin/mxmaster3-autoload.sh"
+
+# Logitech MX Master 3 via Bluetooth
+ACTION=="add", SUBSYSTEM=="input", ATTRS{name}=="Logitech Wireless Mouse MX Master 3", \
+    RUN+="/usr/local/bin/mxmaster3-autoload.sh"
